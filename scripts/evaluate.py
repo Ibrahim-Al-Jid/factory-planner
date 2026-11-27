@@ -28,15 +28,27 @@ def run(h, name, ks=None):
     r = kpis(h, comp, end); r.update(meta); r["plan_wall_s"] = time.time() - t0
     return r
 
+# Resumable: results cached in results/eval_cache_SIMULATION.json; stops at DEADLINE seconds per invocation.
+CACHE = "results/eval_cache_SIMULATION.json"
+cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
+T0 = time.time(); DEADLINE = float(os.environ.get("DEADLINE", 90))
+def cached(key, h, name):
+    if key not in cache:
+        if time.time() - T0 > DEADLINE:
+            json.dump(cache, open(CACHE, "w")); print("deadline; progress", len(cache), flush=True); sys.exit(3)
+        cache[key] = run(h, name)
+    return cache[key]
+
 # choose risk-buffer k on VALIDATION horizons only (never on test)
 KS = [0.0, 0.5, 1.0]
-val = {k: np.mean([run(h, f"P_cpsat_gbm_k{k}")["total_tardiness"] for h in va]) for k in KS}
+val = {k: float(np.mean([cached(f"val|{s}|{k}", h, f"P_cpsat_gbm_k{k}")["total_tardiness"] for s, h in zip(SPLITS["val"], va)])) for k in KS}
 kbest = min(val, key=val.get); print("val tardiness by k", val, "-> k =", kbest, flush=True)
 methods = ["B1_EDD", "B2_FCFS", "B3_excel_style", "B4_cpsat_hist_mean", f"P_cpsat_gbm_k{kbest}", "ORACLE_cpsat_true_durations"]
 rows = []
 for s, h in zip(SPLITS["test"], te):
     for m in methods:
-        r = run(h, m); r.update(seed=s, method=m); rows.append(r)
-    print("seed", s, "done", flush=True)
-    json.dump({"label": "SIMULATION", "commit": commit(), "hardware": hardware(), "solve_time_limit_s": TL, "k_val": val,
-               "k_chosen": kbest, "rows": rows}, open("results/eval_raw_SIMULATION.json", "w"), indent=1)
+        r = dict(cached(f"test|{s}|{m}", h, m)); r.update(seed=s, method=m); rows.append(r)
+json.dump(cache, open(CACHE, "w"))
+json.dump({"label": "SIMULATION", "commit": commit(), "hardware": hardware(), "solve_time_limit_s": TL, "k_val": val,
+           "k_chosen": kbest, "rows": rows}, open("results/eval_raw_SIMULATION.json", "w"), indent=1)
+print("complete", len(rows))

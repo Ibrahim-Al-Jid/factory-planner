@@ -1,0 +1,14 @@
+{
+  "label": "SIMULATION",
+  "commit": "ef49e06cf467f467ab535a961e3034daa95c1ada",
+  "n_train_ops": 14461,
+  "n_calib_ops": 4817,
+  "n_test_ops": 7169,
+  "MAE_gbm_min": 13.188591784148196,
+  "MAE_hist_mean_per_unit_min": 13.29038752653358,
+  "MAE_gbm_on_non_breakdown_ops_min": 9.38459437268921,
+  "q90_coverage_raw": 0.8916166829404379,
+  "q90_coverage_conformal": 0.903891756172409,
+  "target_coverage": 0.9,
+  "conformal_shift_min": 0.8514538332537427
+}
