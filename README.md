@@ -12,12 +12,27 @@ Predict-then-optimize production planning for small Egyptian factories: learn jo
     docs/            method, assumptions, how to plug in real logs
     tests/
 
-## First results (SIMULATION, 30 test seeds, commit in results files)
-Full table: [results/eval_table_SIMULATION.md](results/eval_table_SIMULATION.md). Model metrics: [results/model_metrics_SIMULATION.json](results/model_metrics_SIMULATION.json).
+## Results (SIMULATION, 30 fresh test seeds; no real factory data)
+Main table: [results/eval_table_warm_SIMULATION.md](results/eval_table_warm_SIMULATION.md) (CP-SAT warm-started from EDD, 5 s, 1 core). Model metrics: [results/model_metrics_SIMULATION.json](results/model_metrics_SIMULATION.json). Total tardiness, minutes, mean over seeds:
 
-- The gradient-boosting model barely beats a per-unit historical mean: MAE 13.19 vs 13.29 min on held-out SIMULATION operations. q90 coverage after conformal correction: 0.904 (target 0.90).
-- Solver with predicted durations vs solver with historical means: no measurable difference in tardiness (paired mean -180 min, 95% CI [-7277, +7154]).
-- Both CP-SAT variants beat the Excel-style rule by a wide margin (about 133,000 min of tardiness) but lose to plain earliest-due-date dispatch (EDD 8,658 vs 44,600 mean tardiness). CP-SAT at 5 s and 1 worker only found feasible, not optimal, solutions; even with true durations it does worse than EDD. So in this setup the solver, not the duration prediction, is the bottleneck.
+| method | tardiness |
+|---|---|
+| B3 Excel-style rule | 177,828 |
+| B2 FCFS dispatch | 34,182 |
+| B4 CP-SAT, historical-mean durations | 10,207 |
+| P CP-SAT, GBM durations (k=0.5) | 10,101 |
+| B5 static EDD plan, historical means | 10,116 |
+| B1 EDD dispatch (reacts to true durations) | 8,658 |
+| ORACLE CP-SAT, true durations | 8,615 |
+
+- Planning beats the Excel-style rule by a wide margin (that rule is my own documented guess, so the size of the gap says little about real Excel use).
+- **The central hypothesis is not supported here:** GBM-predicted durations vs historical means gave -106 min, 95% CI [-661, +616] (no difference). GBM MAE 13.19 vs 13.29 min; q90 conformal coverage 0.904 (target 0.90). The simulator is nearly per-unit linear, so means are hard to beat.
+- CP-SAT never proved optimality in 5 s; it ends at about EDD level even with true durations.
+- B1 reacts to realised durations while the solver plans a fixed order, so B1 and the static plans are not equal-information; B5 is the fair static comparison.
+- Earlier files `results/eval_table_SIMULATION.md` (no warm start) are kept as the first run; they used a CP-SAT without a valid hint and rounded setups, and are superseded.
+- Results were produced on two different machines (the CPU model is recorded in each file); the "dirty" suffix in a recorded commit means the working tree had uncommitted changes when it ran.
 - Do not read any of this as a claim about real factories.
 
-Reproduce: `pip install -r requirements.txt; cd scripts; python train.py; python evaluate.py` (resumable, set DEADLINE seconds per call; about 15 min on one core) then `python summarize.py`. Tests: `pytest`.
+Arabic plan report demo (SIMULATION): `python scripts/report_ar.py` -> results/report_ar_SIMULATION.md. Not done: the what-if page, WhatsApp demo, real-data import.
+
+Reproduce: `pip install -r requirements.txt; cd scripts; python train.py; WARM=1 python evaluate.py` (resumable; set DEADLINE seconds per call; about 20 min on one core), then `python summarize.py warm_`. Tests: `pytest`. No paid services are used anywhere.

@@ -22,11 +22,11 @@ Predict job processing time and breakdown risk with gradient boosting (with quan
 ## Phase 3: Duration and risk model [DONE, weak gain over historical means, see results]
 - Gradient boosting on simulated history; report MAE and interval coverage on held-out seeds.
 
-## Phase 4: Predict-then-optimize [DOING: first run done, hypothesis NOT supported; solver is the bottleneck]
+## Phase 4: Predict-then-optimize [DONE for v1 in simulation: hypothesis NOT supported, see README]
 - Solver with predicted durations plus risk buffer; evaluate on fresh simulated runs against ground-truth durations.
 - Report mean and spread over at least 30 seeds; paired comparison with baselines.
 
-## Phase 5: Interface [TODO]
+## Phase 5: Interface [PARTIAL: Arabic plan report script done (SIMULATION); what-if page and WhatsApp demo NOT done]
 - Arabic report and a simple what-if page (can I promise this due date?). WhatsApp demo only after the core results exist.
 
 ## Phase 6: Real-data bridge [TODO, needs a pilot factory]
@@ -45,6 +45,8 @@ SIMULATION results table across seeds, tests, docs that state assumptions and li
 - Each phase ends with a docs update: PLAN status, CHANGELOG line, README steps checked against a clean checkout.
 - No secrets, no raw personal data, no third-party data committed unless its licence is recorded in `DATA_LICENSES.md`.
 
-## Next (from first results)
-- CP-SAT (5 s, 1 worker) never proved optimality and loses to plain EDD even with true durations. Try: warm start from the EDD schedule, longer limits, a tardiness-aware dispatch rule with predicted durations, then re-test whether better durations help.
-- Make the simulator less dominated by a multiplicative structure so the GBM has something to learn beyond per-unit means (only if that is a defensible reading of real shops; otherwise wait for real logs).
+## Next
+- Real logs (Phase 6) are the only way to test whether prediction helps; needs a pilot factory (human decision).
+- The simulator's durations are multiplicative with small noise, so per-unit means are already near-optimal predictors; a harder, defensible duration structure needs real data.
+- CP-SAT at 5 s/1 core only matches EDD level; try longer limits or local search on a multi-core machine.
+- Implement the what-if endpoint (re-plan with a candidate job, report safe completion) and then the WhatsApp demo.

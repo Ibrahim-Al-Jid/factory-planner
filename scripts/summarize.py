@@ -1,4 +1,5 @@
 """Build the results table (mean, std, paired bootstrap CI vs B3 and B4) from eval_raw_SIMULATION.json."""
+import os; os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import json, sys, numpy as np
 TAG = sys.argv[1] if len(sys.argv) > 1 else ""
 d = json.load(open(f"results/eval_raw_{TAG}SIMULATION.json")); rows = d["rows"]
