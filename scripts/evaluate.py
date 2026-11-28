@@ -21,6 +21,7 @@ def run(h, name, ks=None):
     if name == "B1_EDD": seqs = dispatch(h, "EDD")
     elif name == "B2_FCFS": seqs = dispatch(h, "FCFS")
     elif name == "B3_excel_style": seqs = excel_style(h, hm)
+    elif name == "B5_static_EDD_hist_mean": seqs = dispatch(h, "EDD", durations=hist(h))  # same information as B4, fixed order, no reaction
     else:
         if name == "B4_cpsat_hist_mean": p = hist(h)
         elif name.startswith("P_cpsat_gbm_k"): p = mdl.planned(h.op_feat, float(name.split("_k")[1]))
@@ -45,7 +46,7 @@ def cached(key, h, name):
 KS = [0.0, 0.5, 1.0]
 val = {k: float(np.mean([cached(f"val|{s}|{k}", h, f"P_cpsat_gbm_k{k}")["total_tardiness"] for s, h in zip(SPLITS["val"], va)])) for k in KS}
 kbest = min(val, key=val.get); print("val tardiness by k", val, "-> k =", kbest, flush=True)
-methods = ["B1_EDD", "B2_FCFS", "B3_excel_style", "B4_cpsat_hist_mean", f"P_cpsat_gbm_k{kbest}", "ORACLE_cpsat_true_durations"]
+methods = ["B1_EDD", "B2_FCFS", "B3_excel_style", "B4_cpsat_hist_mean", "B5_static_EDD_hist_mean", f"P_cpsat_gbm_k{kbest}", "ORACLE_cpsat_true_durations"]
 rows = []
 for s, h in zip(SPLITS["test"], te):
     for m in methods:

@@ -16,7 +16,7 @@ for m in meths:
     c = lambda k: (col(m, k).mean(), col(m, k).std(ddof=1))
     L.append(f"| {m} | {c('late_pct')[0]:.1f} ± {c('late_pct')[1]:.1f} | {c('total_tardiness')[0]:.0f} ± {c('total_tardiness')[1]:.0f} | {c('makespan')[0]:.0f} ± {c('makespan')[1]:.0f} | {c('utilisation_pct')[0]:.1f} ± {c('utilisation_pct')[1]:.1f} |")
 L += ["", "Paired difference in total tardiness (first minus second; negative = first is better), mean and 95% bootstrap CI over seeds:", ""]
-for a, b in [(pm, "B4_cpsat_hist_mean"), (pm, "B3_excel_style"), ("B4_cpsat_hist_mean", "B3_excel_style"), (pm, "B1_EDD")]:
+for a, b in [(pm, "B4_cpsat_hist_mean"), (pm, "B3_excel_style"), ("B4_cpsat_hist_mean", "B3_excel_style"), (pm, "B1_EDD"), (pm, "B5_static_EDD_hist_mean"), ("B4_cpsat_hist_mean", "B5_static_EDD_hist_mean")]:
     mu, lo, hi = ci(col(a, "total_tardiness"), col(b, "total_tardiness"))
     L.append(f"- {a} vs {b}: {mu:+.0f} min [{lo:+.0f}, {hi:+.0f}]")
 st = [r for r in rows if "status" in r]
