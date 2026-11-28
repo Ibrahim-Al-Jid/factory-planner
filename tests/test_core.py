@@ -30,3 +30,11 @@ def test_solver_feasible_and_not_worse_than_fcfs_on_known_durations():
 def test_kpis_labels():
     h = H(); comp, end = execute_sequences(h, dispatch(h, "EDD"))
     k = kpis(h, comp, end); assert 0 <= k["utilisation_pct"] <= 100 and k["makespan"] > 0
+
+def test_warm_start_not_worse_than_edd_on_planned_durations():
+    h = H(3, 15)
+    d = h.true_dur
+    seqs, st, _ = solve(h, d, time_limit=5, warm_start=True)
+    e1 = kpis(h, *execute_sequences(h, seqs))["total_tardiness"]
+    e0 = kpis(h, *execute_sequences(h, dispatch(h, "EDD")))["total_tardiness"]
+    assert e1 <= e0 + 1e-6

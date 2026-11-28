@@ -8,6 +8,8 @@ from planner.kpi import kpis
 from sim.factory_sim import dispatch, execute_sequences
 
 TL = float(os.environ.get("SOLVE_SECONDS", 5))
+WARM = os.environ.get("WARM", "0") == "1"
+TAG = "warm_" if WARM else ""
 f, tr = horizons("train"); _, ca = horizons("calib"); _, va = horizons("val"); _, te = horizons("test")
 X, y = stack(tr); Xc, yc = stack(ca)
 mdl = DurationModel().fit(X, y, Xc, yc)
@@ -23,13 +25,13 @@ def run(h, name, ks=None):
         if name == "B4_cpsat_hist_mean": p = hist(h)
         elif name.startswith("P_cpsat_gbm_k"): p = mdl.planned(h.op_feat, float(name.split("_k")[1]))
         elif name == "ORACLE_cpsat_true_durations": p = h.true_dur
-        seqs, st, w = solve(h, p, TL); meta = {"status": st, "solve_s": w}
+        seqs, st, w = solve(h, p, TL, warm_start=WARM); meta = {"status": st, "solve_s": w}
     comp, end = execute_sequences(h, seqs)
     r = kpis(h, comp, end); r.update(meta); r["plan_wall_s"] = time.time() - t0
     return r
 
 # Resumable: results cached in results/eval_cache_SIMULATION.json; stops at DEADLINE seconds per invocation.
-CACHE = "results/eval_cache_SIMULATION.json"
+CACHE = f"results/eval_cache_{TAG}SIMULATION.json"
 cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
 T0 = time.time(); DEADLINE = float(os.environ.get("DEADLINE", 90))
 def cached(key, h, name):
@@ -49,6 +51,6 @@ for s, h in zip(SPLITS["test"], te):
     for m in methods:
         r = dict(cached(f"test|{s}|{m}", h, m)); r.update(seed=s, method=m); rows.append(r)
 json.dump(cache, open(CACHE, "w"))
-json.dump({"label": "SIMULATION", "commit": commit(), "hardware": hardware(), "solve_time_limit_s": TL, "k_val": val,
-           "k_chosen": kbest, "rows": rows}, open("results/eval_raw_SIMULATION.json", "w"), indent=1)
+json.dump({"label": "SIMULATION", "commit": commit(), "hardware": hardware(), "solve_time_limit_s": TL, "warm_start": WARM, "k_val": val,
+           "k_chosen": kbest, "rows": rows}, open(f"results/eval_raw_{TAG}SIMULATION.json", "w"), indent=1)
 print("complete", len(rows))

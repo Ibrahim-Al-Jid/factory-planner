@@ -1,6 +1,7 @@
 """Build the results table (mean, std, paired bootstrap CI vs B3 and B4) from eval_raw_SIMULATION.json."""
-import json, numpy as np
-d = json.load(open("results/eval_raw_SIMULATION.json")); rows = d["rows"]
+import json, sys, numpy as np
+TAG = sys.argv[1] if len(sys.argv) > 1 else ""
+d = json.load(open(f"results/eval_raw_{TAG}SIMULATION.json")); rows = d["rows"]
 meths = list(dict.fromkeys(r["method"] for r in rows)); seeds = sorted({r["seed"] for r in rows})
 def col(m, key): return np.array([next(r[key] for r in rows if r["method"] == m and r["seed"] == s) for s in seeds])
 rng = np.random.default_rng(0)
@@ -8,7 +9,7 @@ def ci(a, b):
     diff = a - b; bs = [rng.choice(diff, len(diff)).mean() for _ in range(5000)]
     return diff.mean(), np.percentile(bs, 2.5), np.percentile(bs, 97.5)
 pm = [m for m in meths if m.startswith("P_")][0]
-L = [f"# Results (SIMULATION, not real factory data)\n", f"Commit: `{d['commit']}`. Hardware: {d['hardware']}. CP-SAT time limit {d['solve_time_limit_s']} s per solve.",
+L = [f"# Results (SIMULATION, not real factory data)\n", f"Commit: `{d['commit']}`. Hardware: {d['hardware']}. CP-SAT time limit {d['solve_time_limit_s']} s per solve, warm start from EDD-on-planned-durations: {d.get('warm_start', False)}.",
      f"Seeds: {len(seeds)} fresh test horizons. Risk-buffer k chosen on validation horizons: k={d['k_chosen']} (validation tardiness {d['k_val']}).\n",
      "| method | late jobs % (mean ± sd) | total tardiness min (mean ± sd) | makespan min | utilisation % |", "|---|---|---|---|---|"]
 for m in meths:
@@ -21,4 +22,4 @@ for a, b in [(pm, "B4_cpsat_hist_mean"), (pm, "B3_excel_style"), ("B4_cpsat_hist
 st = [r for r in rows if "status" in r]
 L += ["", "Solver status counts: " + ", ".join(f"{s}={sum(1 for r in st if r['status']==s)}" for s in sorted({r['status'] for r in st})),
       f"Median solve wall time {np.median([r['solve_s'] for r in st]):.1f} s, max {max(r['solve_s'] for r in st):.1f} s."]
-open("results/eval_table_SIMULATION.md", "w").write("\n".join(L) + "\n"); print("\n".join(L))
+open(f"results/eval_table_{TAG}SIMULATION.md", "w").write("\n".join(L) + "\n"); print("\n".join(L))

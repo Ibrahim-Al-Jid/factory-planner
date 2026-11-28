@@ -3,7 +3,7 @@ from ortools.sat.python import cp_model
 import numpy as np
 
 
-def solve(h, planned, time_limit=5.0, seed=0, workers=1):
+def solve(h, planned, time_limit=5.0, seed=0, workers=1, warm_start=True):
     """planned: [n_ops] planned durations (minutes).  Returns (per-machine sequences, status, wall_s)."""
     D = np.maximum(1, np.round(planned)).astype(int)
     n = len(D)
@@ -39,6 +39,16 @@ def solve(h, planned, time_limit=5.0, seed=0, workers=1):
         md.Add(t >= e[last] - int(round(h.due[j])))
         tard.append(t)
     md.Minimize(sum(tard))
+    if warm_start:
+        # hint: EDD dispatch computed on the PLANNED durations (never on true ones)
+        from sim.factory_sim import dispatch, execute_sequences
+        hs = dispatch(h, "EDD", durations=D.astype(float))
+        _, hend = execute_sequences(h, hs, durations=D.astype(float))
+        pos = {i: (m, k) for m, sq in enumerate(hs) for k, i in enumerate(sq)}
+        for i in range(n):
+            md.AddHint(s[i], int(round(hend[i] - D[i])))
+        for (i, k), x in order.items():
+            md.AddHint(x, 1 if pos[i][1] < pos[k][1] else 0)
     sv = cp_model.CpSolver()
     sv.parameters.max_time_in_seconds = time_limit
     sv.parameters.num_workers = workers

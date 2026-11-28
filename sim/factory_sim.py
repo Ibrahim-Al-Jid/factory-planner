@@ -126,10 +126,11 @@ def execute_sequences(h: Horizon, seqs, durations=None):
     return comp, end
 
 
-def dispatch(h: Horizon, rule: str):
+def dispatch(h: Horizon, rule: str, durations=None):
     """Dynamic dispatching with true durations revealed as ops complete.  rule: 'EDD' or 'FCFS'.
     Returns per-machine sequences (executed order)."""
-    n = len(h.true_dur)
+    dd = h.true_dur if durations is None else durations
+    n = len(dd)
     opid = {(h.op_job[i], h.op_idx[i]): i for i in range(n)}
     nxt = np.zeros(h.n_jobs, int)                 # next op index per job
     jready = np.zeros(h.n_jobs)
@@ -155,7 +156,7 @@ def dispatch(h: Horizon, rule: str):
         j = min(elig, key=key)
         i = opid[(j, nxt[j])]
         st = max(free[m] + h.setup(m, last_p[m], h.job_product[j]), jready[j])
-        e = st + h.true_dur[i]
+        e = st + dd[i]
         free[m] = e; last_p[m] = h.job_product[j]; jready[j] = e
         nxt[j] += 1; seqs[m].append(i); left -= 1
     return seqs
